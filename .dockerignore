@@ -56,3 +56,14 @@ docker-compose.*.yml
 .next
 **/.turbo
 **/.next
+
+# 子目錄 (根目錄為 build context 時，上方規則僅比對根目錄層級)
+**/node_modules
+**/dist
+**/coverage
+**/target
+**/.env
+**/.env.local
+**/.env.development
+**/.env.production
+apps/*/bun.lock

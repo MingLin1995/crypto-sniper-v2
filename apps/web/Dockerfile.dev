@@ -1,13 +1,6 @@
 FROM oven/bun:1-alpine
 
-WORKDIR /app
-
-COPY package.json bun.lock* ./
-COPY packages/shared ./packages/shared
-COPY apps/web/package.json ./apps/web/package.json
-
-RUN bun install
-
+# 依賴不在映像檔內安裝：node_modules 由具名 volume 提供，並由 entrypoint 於啟動時執行 bun install 同步
 WORKDIR /app/apps/web
 
 EXPOSE 3001

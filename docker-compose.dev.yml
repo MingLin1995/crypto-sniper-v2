@@ -32,6 +32,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: ${PROJECT_NAME:-app}-redis-dev
+    # 開發環境不落地：映像檔內建 VOLUME /data，若不覆蓋，每次 down/up 都會遺留一個匿名 volume
+    command: ['redis-server', '--save', '']
+    tmpfs:
+      - /data
     ports:
       - '${REDIS_PORT:-6379}:6379'
     networks:
@@ -80,6 +84,9 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+      # 首次啟動需安裝依賴，寬限期內的失敗不計入 retries；一旦成功即視為 healthy
+      start_period: 600s
+      start_interval: 5s
     logging:
       driver: 'json-file'
       options:
@@ -111,6 +118,9 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+      # 首次啟動需安裝依賴，寬限期內的失敗不計入 retries；一旦成功即視為 healthy
+      start_period: 600s
+      start_interval: 5s
     volumes:
       - .:/app
       - node_modules_web_dev:/app/node_modules

@@ -1,12 +1,21 @@
+# 注意：build context 為 Monorepo 根目錄 (docker build -f apps/api/Dockerfile.prod .)
+# 依賴一律依根目錄 bun.lock 安裝，確保正式環境與 CI 測試過的版本一致
+
 # Build stage
 FROM oven/bun:1-alpine AS builder
 
 WORKDIR /app
 
-COPY package.json bun.lock* ./
-RUN bun install
+# --frozen-lockfile 需要所有 workspace 的 package.json 才能驗證鎖檔
+COPY package.json bun.lock ./
+COPY apps/api/package.json ./apps/api/package.json
+COPY apps/web/package.json ./apps/web/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
+RUN bun install --frozen-lockfile --linker hoisted --filter api
 
-COPY . .
+COPY apps/api ./apps/api
+
+WORKDIR /app/apps/api
 RUN bunx prisma generate
 RUN bun run build
 
@@ -22,17 +31,24 @@ RUN addgroup -g 1001 -S nodejs && \
 # 安裝 netcat (用於 wait-for script)
 RUN apk add --no-cache netcat-openbsd
 
-COPY --chown=nestjs:nodejs package.json bun.lock* ./
-RUN bun install --production
+COPY --chown=nestjs:nodejs package.json bun.lock ./
+COPY --chown=nestjs:nodejs apps/api/package.json ./apps/api/package.json
+COPY --chown=nestjs:nodejs apps/web/package.json ./apps/web/package.json
+COPY --chown=nestjs:nodejs packages/shared/package.json ./packages/shared/package.json
+RUN bun install --frozen-lockfile --linker hoisted --production --filter api
 
-COPY --from=builder --chown=nestjs:nodejs /app/dist ./dist
-COPY --from=builder --chown=nestjs:nodejs /app/prisma ./prisma
-COPY --from=builder --chown=nestjs:nodejs /app/prisma.config.ts ./
+# 複製已生成的 Prisma Client 與 migrate 引擎 (非 root 使用者無法於啟動時下載引擎至 node_modules)
 COPY --from=builder --chown=nestjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=nestjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder --chown=nestjs:nodejs /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
+
+WORKDIR /app/apps/api
+
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./dist
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./prisma
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma.config.ts ./
 
 # 複製 entrypoint script
-COPY --chown=nestjs:nodejs docker-entrypoint.sh /usr/local/bin/
+COPY --chown=nestjs:nodejs apps/api/docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 USER nestjs

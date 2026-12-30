@@ -5,6 +5,9 @@ dist/
 .turbo/
 out/
 
+# 子目錄 lockfile (由開發容器產生；唯一真實來源為根目錄 bun.lock)
+/apps/*/bun.lock
+
 # Logs
 /logs
 *.log

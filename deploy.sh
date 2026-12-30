@@ -12,15 +12,11 @@ if [ ! -f .env ]; then
     exit 1
 fi
 
-# 停止舊的容器 (選擇性，也可以直接 pull & up)
-echo "Stopping old containers..."
-docker compose -f docker-compose.prod.yml down
-
 # 拉取最新映像檔
 echo "Pulling latest images from ECR..."
 docker compose -f docker-compose.prod.yml pull
 
-# 啟動容器
+# 啟動/更新容器 (僅重建有變動的服務，不先執行 down 以縮短停機時間)
 echo "Starting containers..."
 docker compose -f docker-compose.prod.yml up -d --remove-orphans
 

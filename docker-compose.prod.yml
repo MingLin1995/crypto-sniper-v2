@@ -122,6 +122,9 @@ services:
     image: redis:7-alpine
     container_name: ${PROJECT_NAME:-app}-redis-prod
     restart: unless-stopped
+    # 具名 Volume：容器重建後仍保留 BullMQ 佇列與驗證碼等資料，避免落入匿名 Volume 而遺失
+    volumes:
+      - redis_data_prod:/data
     networks:
       - app-network-prod
     healthcheck:
@@ -286,6 +289,8 @@ services:
 volumes:
   postgres_data_prod:
     name: ${PROJECT_NAME:-app}_postgres_data_prod
+  redis_data_prod:
+    name: ${PROJECT_NAME:-app}_redis_data_prod
   prometheus_data:
     name: ${PROJECT_NAME:-app}_prometheus_data
   grafana_data:
